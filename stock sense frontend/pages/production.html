@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Production Management – StockSense ERP</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="../assets/css/style.css" rel="stylesheet">
+  <link href="../assets/css/components.css" rel="stylesheet">
+  <link href="../assets/css/dashboard.css" rel="stylesheet">
+  <link href="../assets/css/responsive.css" rel="stylesheet">
+</head>
+<body>
+  <div id="appWrapper">
+    <div id="mainContentArea">
+      <div class="ss-page-header">
+        <div>
+          <h1 class="ss-page-title">Demand-Based Production Management</h1>
+          <p class="ss-breadcrumb"><a href="dashboard.html">Home</a> / Production</p>
+        </div>
+        <div class="ss-page-actions">
+          <button class="btn btn-ss-primary btn-sm" data-bs-toggle="modal" data-bs-target="#newProdModal"><i class="bi bi-plus-lg me-1"></i>New Production Order</button>
+        </div>
+      </div>
+
+      <div class="ss-demo-banner">
+        <span><i class="bi bi-gear-wide-connected me-2"></i><strong>Demand-Based &amp; 3-Stage Configurable Workflow:</strong> Production is initiated from customer demand or internal requirements. Not every product requires all 3 stages. Semi-finished output is recorded in inventory <strong>only</strong> when physically stored/transferred; direct stage-to-stage flow records stage movement without artificial stock.</span>
+      </div>
+
+      <!-- Production KPIs -->
+      <div class="row g-3 mb-4" id="prodKpiCards"></div>
+
+      <div class="row g-3 mb-4">
+        <!-- Production Orders Table -->
+        <div class="col-lg-7">
+          <div class="ss-card h-100 mb-0">
+            <div class="ss-card-header">
+              <h5 class="ss-card-title"><i class="bi bi-list-task text-primary"></i>Production Orders</h5>
+            </div>
+            <div class="table-responsive">
+              <table class="table ss-table">
+                <thead>
+                  <tr>
+                    <th>Order ID</th>
+                    <th>Product</th>
+                    <th>Demand Ref</th>
+                    <th class="text-end">Req Qty</th>
+                    <th>Stages</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="prodOrdersBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- BOM & Material Requirements Preview -->
+        <div class="col-lg-5">
+          <div class="ss-card h-100 mb-0">
+            <div class="ss-card-header">
+              <h5 class="ss-card-title"><i class="bi bi-diagram-3 text-info"></i>BOM &amp; Material Requirements</h5>
+            </div>
+            <div class="ss-card-body" id="bomPreviewContainer">
+              <p class="text-muted small mb-0">Select a production order to inspect Bill of Materials, available stock, and shortage indicators.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stage Movements & Semi-Finished Tracking -->
+      <div class="ss-card">
+        <div class="ss-card-header">
+          <h5 class="ss-card-title"><i class="bi bi-arrow-repeat text-warning"></i>Production Stage Movements &amp; Semi-Finished Output</h5>
+          <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#stageMoveModal"><i class="bi bi-plus-circle me-1"></i>Record Stage Movement</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table ss-table">
+            <thead>
+              <tr>
+                <th>Move ID</th>
+                <th>Order ID</th>
+                <th>Stage</th>
+                <th>Output Item</th>
+                <th class="text-end">Qty</th>
+                <th>Stored to SFG-SEC?</th>
+                <th>Destination</th>
+                <th>Date</th>
+              </tr>
+            </thead>
+            <tbody id="stageMovesBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Production Order Modal -->
+  <div class="modal fade" id="newProdModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <form class="modal-content" id="newProdForm" novalidate>
+        <div class="modal-header">
+          <h5 class="modal-title">Create Demand-Based Production Order</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Finished Product *</label>
+              <select class="form-select" id="pProduct" required></select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Customer / Internal Demand Reference *</label>
+              <input type="text" class="form-control" id="pDemand" placeholder="e.g. Customer Order SO-920" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Required Quantity *</label>
+              <input type="number" class="form-control" id="pQty" min="1" value="10" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Planned Start Date *</label>
+              <input type="date" class="form-control" id="pStart" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Expected Completion *</label>
+              <input type="date" class="form-control" id="pEnd" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-semibold d-block">Configurable Production Stages (Select Applicable Stages)</label>
+              <div class="form-check form-check-inline">
+                <input class="form-check-input" type="checkbox" id="chkStage1" value="Stage 1" checked>
+                <label class="form-check-label small" for="chkStage1">Stage 1: Fabrication</label>
+              </div>
+              <div class="form-check form-check-inline">
+                <input class="form-check-input" type="checkbox" id="chkStage2" value="Stage 2" checked>
+                <label class="form-check-label small" for="chkStage2">Stage 2: Machining &amp; Sub-Assembly</label>
+              </div>
+              <div class="form-check form-check-inline">
+                <input class="form-check-input" type="checkbox" id="chkStage3" value="Stage 3" checked>
+                <label class="form-check-label small" for="chkStage3">Stage 3: Final Assembly &amp; QC</label>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-ss-primary">Create Order</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Record Stage Movement Modal -->
+  <div class="modal fade" id="stageMoveModal" tabindex="-1">
+    <div class="modal-dialog">
+      <form class="modal-content" id="stageMoveForm" novalidate>
+        <div class="modal-header">
+          <h5 class="modal-title">Record Stage Output / Movement</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Production Order *</label>
+            <select class="form-select" id="smOrder" required></select>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Stage *</label>
+              <select class="form-select" id="smStage" required>
+                <option value="Stage 1">Stage 1</option>
+                <option value="Stage 2">Stage 2</option>
+                <option value="Stage 3">Stage 3</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Output Qty *</label>
+              <input type="number" class="form-control" id="smQty" min="1" required>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Semi-Finished Item / Output Label *</label>
+            <input type="text" class="form-control" id="smOutputItem" value="SFG-3001" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Flow Mode *</label>
+            <select class="form-select" id="smMode">
+              <option value="direct">Direct to Next Stage (No Artificial Storage Stock)</option>
+              <option value="store">Store to SFG-SEC Inventory (Record Actual SFG Stock)</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-ss-primary">Record Movement</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Complete Production Order Modal -->
+  <div class="modal fade" id="completeProdModal" tabindex="-1">
+    <div class="modal-dialog">
+      <form class="modal-content" id="completeProdForm" novalidate>
+        <div class="modal-header">
+          <h5 class="modal-title">Complete Production &amp; Store Finished Goods</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="cpOrderId">
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Accepted FG Qty *</label>
+              <input type="number" class="form-control" id="cpAccepted" min="1" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Rejected Qty</label>
+              <input type="number" class="form-control" id="cpRejected" min="0" value="0" required>
+            </div>
+          </div>
+          <div>
+            <label class="form-label small fw-semibold">FG Storage Location *</label>
+            <select class="form-select" id="cpLocation" required></select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-success">Complete &amp; Update FG Stock</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../assets/js/api-service.js"></script>
+  <script src="../assets/js/mock-data.js"></script>
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/navigation.js"></script>
+  <script src="../assets/js/production.js"></script>
+</body>
+</html>

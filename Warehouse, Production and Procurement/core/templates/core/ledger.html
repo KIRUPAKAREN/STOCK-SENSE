@@ -1,0 +1,44 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title %}Movement Ledger{% endblock %}
+{% block page_title %}Movement Ledger{% endblock %}
+{% block page_subtitle %}Immutable audit trail of storage movements, direct stage handoffs &amp; imported historical anomalies{% endblock %}
+
+{% block topbar_actions %}
+<a href="/api/core/movements/export/" class="btn btn-sm btn-outline-primary" id="ledCsvBtn">
+  <i class="bi bi-download me-1"></i> Export CSV
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <ul class="nav nav-pills bg-white border rounded-3 p-1 shadow-sm" id="ledTabs">
+    <li class="nav-item"><button class="nav-link active btn-sm py-1 px-3" data-ltab="movements" type="button">Live Movement Ledger</button></li>
+    <li class="nav-item"><button class="nav-link btn-sm py-1 px-3" data-ltab="anomalies" type="button">Source Sheet Anomalies (Jan–Nov 26)</button></li>
+  </ul>
+  <div class="d-flex flex-wrap gap-2" id="ledFilters">
+    <select class="form-select form-select-sm" id="ledType" style="width:auto;min-width:190px;">
+      <option value="ALL">All Events</option>
+      <option value="STORAGE_ONLY">Storage Events Only</option>
+      <option value="OPENING_STOCK">Opening Stock</option>
+      <option value="GOODS_RECEIPT">Goods Receipt</option>
+      <option value="TRANSFER">Stock Transfer</option>
+      <option value="PROD_CONSUME">Production Consumption</option>
+      <option value="PROD_OUTPUT_STORED">Stored Prod. Output</option>
+      <option value="STAGE_HANDOFF">Direct Stage Handoff (No Storage)</option>
+      <option value="STOCK_IN">Stock In</option>
+      <option value="STOCK_OUT">Stock Out</option>
+    </select>
+    <input type="search" class="form-control form-control-sm" id="ledSearch" placeholder="Search SKU, ref, bin…" style="width:210px;" />
+  </div>
+</div>
+
+<div id="ledContent">
+  <div class="card border-0 shadow-sm"><div class="card-body text-center py-5 text-muted">Loading movement ledger…</div></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'core/js/ledger.js' %}"></script>
+{% endblock %}

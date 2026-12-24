@@ -1,0 +1,143 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title %}Procurement &amp; Goods Receipt{% endblock %}
+{% block page_title %}Procurement &amp; Goods Receipt{% endblock %}
+{% block page_subtitle %}Supplier registration, purchase orders, ordered/received/pending tracking &amp; GRN put-away{% endblock %}
+
+{% block topbar_actions %}
+<button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#supplierModal">
+  <i class="bi bi-plus-lg me-1"></i> Register Supplier
+</button>
+<button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#createPOModal">
+  <i class="bi bi-plus-lg me-1"></i> Create Purchase Order
+</button>
+{% endblock %}
+
+{% block content %}
+<!-- KPI Row -->
+<div class="row g-3 mb-4" id="procKpis">
+  <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm p-3"><div class="small text-muted fw-semibold">Registered Suppliers</div><div class="fs-3 fw-bold" id="kpiSup">0</div><div class="small text-muted">POC sample records only</div></div></div>
+  <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm p-3"><div class="small text-muted fw-semibold">Ordered Qty (Active)</div><div class="fs-3 fw-bold" id="kpiOrd">0</div><div class="small text-muted" id="kpiPoCnt">0 purchase orders</div></div></div>
+  <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm p-3"><div class="small text-muted fw-semibold">Accepted &amp; Received</div><div class="fs-3 fw-bold text-success" id="kpiRec">0</div><div class="small text-muted" id="kpiGrnCnt">0 GRNs posted</div></div></div>
+  <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm p-3"><div class="small text-muted fw-semibold">Pending Receipt Qty</div><div class="fs-3 fw-bold text-warning" id="kpiPend">0</div><div class="small text-muted">Awaiting inbound GRN</div></div></div>
+</div>
+
+<!-- Tabs -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <ul class="nav nav-pills bg-white border rounded-3 p-1 shadow-sm" id="procTabs">
+    <li class="nav-item"><button class="nav-link active btn-sm py-1 px-3" data-ptab="pos" type="button">Purchase Orders <span class="badge bg-secondary-subtle text-dark ms-1" id="tabPoCnt">0</span></button></li>
+    <li class="nav-item"><button class="nav-link btn-sm py-1 px-3" data-ptab="suppliers" type="button">Suppliers <span class="badge bg-secondary-subtle text-dark ms-1" id="tabSupCnt">0</span></button></li>
+    <li class="nav-item"><button class="nav-link btn-sm py-1 px-3" data-ptab="grns" type="button">Goods Receipts (GRN) <span class="badge bg-secondary-subtle text-dark ms-1" id="tabGrnCnt">0</span></button></li>
+  </ul>
+  <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-3 py-2 small">
+    No real company data — clearly labelled POC sample suppliers
+  </span>
+</div>
+
+<div id="procTabContent">
+  <div class="card border-0 shadow-sm"><div class="card-body text-center py-5 text-muted">Loading procurement data…</div></div>
+</div>
+
+<!-- Register Supplier Modal -->
+<div class="modal fade" id="supplierModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <form class="modal-content" id="supplierForm">
+      <div class="modal-header">
+        <div><h5 class="modal-title fw-bold mb-0">Register Supplier</h5><div class="small text-muted">Clearly label sample records during POC</div></div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-danger d-none small py-2" id="supErr"></div>
+        <div class="row g-3">
+          <div class="col-12"><label class="form-label small fw-semibold">Supplier Name *</label><input class="form-control" id="supName" placeholder="[POC Sample] Supplier D — Packaging" required /></div>
+          <div class="col-md-6"><label class="form-label small fw-semibold">Category Focus</label><select class="form-select" id="supCat"><option>Raw Materials</option><option>Packaging</option><option>Trading Goods</option></select></div>
+          <div class="col-md-6"><label class="form-label small fw-semibold">Lead Time (days)</label><input type="number" min="0" class="form-control" id="supLead" value="5" /></div>
+          <div class="col-md-6"><label class="form-label small fw-semibold">Contact Name</label><input class="form-control" id="supContact" placeholder="Sample Contact" /></div>
+          <div class="col-md-6"><label class="form-label small fw-semibold">Phone</label><input class="form-control" id="supPhone" placeholder="POC-000-0000" /></div>
+          <div class="col-12"><label class="form-label small fw-semibold">Email</label><input type="email" class="form-control" id="supEmail" placeholder="supplier@poc-sample.invalid" /></div>
+        </div>
+      </div>
+      <div class="modal-footer bg-light">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Register Supplier</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Create PO Modal -->
+<div class="modal fade" id="createPOModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <form class="modal-content" id="createPOForm">
+      <div class="modal-header">
+        <div><h5 class="modal-title fw-bold mb-0">Create Purchase Order</h5><div class="small text-muted">Order Raw Materials, Packaging, or Trading Goods</div></div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-danger d-none small py-2" id="cpoErr"></div>
+        <div class="row g-3 mb-3">
+          <div class="col-md-6"><label class="form-label small fw-semibold">Supplier *</label><select class="form-select" id="cpoSupplier" required></select></div>
+          <div class="col-md-3"><label class="form-label small fw-semibold">Expected Date</label><input type="date" class="form-control" id="cpoDate" /></div>
+          <div class="col-md-3"><label class="form-label small fw-semibold">Initial Status</label><select class="form-select" id="cpoStatus"><option value="ORDERED">Ordered</option><option value="DRAFT">Draft</option></select></div>
+          <div class="col-12"><label class="form-label small fw-semibold">Notes</label><input class="form-control" id="cpoNotes" placeholder="Optional PO notes…" /></div>
+        </div>
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="fw-bold small">PO Line Items</span>
+          <button type="button" class="btn btn-sm btn-outline-primary" id="btnAddPOLine"><i class="bi bi-plus-lg"></i> Add Line</button>
+        </div>
+        <div id="poLinesWrap" class="d-flex flex-column gap-2"></div>
+      </div>
+      <div class="modal-footer bg-light">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create Purchase Order</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Receive Goods (GRN) Modal -->
+<div class="modal fade" id="grnModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl">
+    <form class="modal-content" id="grnForm">
+      <div class="modal-header">
+        <div>
+          <h5 class="modal-title fw-bold mb-0" id="grnModalTitle">Receive Goods (GRN)</h5>
+          <div class="small text-muted">Only <strong>accepted qty</strong> updates <code>WH-MAIN</code> inventory. Rejected qty is recorded separately. Batch ref is optional (never fabricated).</div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-danger d-none small py-2" id="grnErr"></div>
+        <div class="row g-3 mb-3">
+          <div class="col-md-5"><label class="form-label small fw-semibold">Delivery Note / Packing Slip Ref</label><input class="form-control ss-mono" id="grnDeliveryRef" placeholder="e.g. SAMPLE-DN-501" /></div>
+          <div class="col-md-7"><label class="form-label small fw-semibold">Receipt / Inspection Notes</label><input class="form-control" id="grnNotes" placeholder="e.g. Inspected at dock" /></div>
+        </div>
+        <div class="table-responsive border rounded-3">
+          <table class="table table-sm align-middle mb-0 ss-table">
+            <thead class="table-light">
+              <tr>
+                <th>Item</th>
+                <th class="text-end">Pending</th>
+                <th style="width:110px;">Accepted</th>
+                <th style="width:110px;">Rejected</th>
+                <th style="width:140px;">Batch Ref (opt.)</th>
+                <th style="min-width:210px;">Destination Bin (Matching Section)</th>
+              </tr>
+            </thead>
+            <tbody id="grnLinesBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer bg-light">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-success"><i class="bi bi-check-lg me-1"></i> Post GRN &amp; Update Inventory</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'procurement/js/procurement.js' %}"></script>
+{% endblock %}

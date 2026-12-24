@@ -1,0 +1,74 @@
+/* ==========================================================================
+   StockSense ERP - Responsive & Print Styles
+   ========================================================================== */
+
+@media (max-width: 991.98px) {
+  .ss-sidebar {
+    transform: translateX(-100%);
+    width: var(--ss-sidebar-width) !important;
+  }
+
+  .ss-sidebar.mobile-open {
+    transform: translateX(0);
+  }
+
+  .ss-sidebar-backdrop.show {
+    display: block;
+  }
+
+  .ss-main,
+  .ss-main.sidebar-collapsed {
+    margin-left: 0;
+  }
+
+  .ss-topbar {
+    padding: 0 14px;
+  }
+
+  .ss-content {
+    padding: 16px;
+  }
+
+  .ss-demo-pill,
+  .ss-user-meta {
+    display: none;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .ss-global-search {
+    max-width: 170px;
+  }
+
+  .ss-page-title {
+    font-size: 19px;
+  }
+
+  .ss-kpi-value {
+    font-size: 20px;
+  }
+}
+
+@media print {
+  .ss-sidebar,
+  .ss-topbar,
+  .ss-page-actions,
+  .ss-filter-bar,
+  .ss-footer,
+  .no-print {
+    display: none !important;
+  }
+
+  .ss-main {
+    margin-left: 0 !important;
+  }
+
+  .ss-content {
+    padding: 0 !important;
+  }
+
+  .ss-card {
+    box-shadow: none !important;
+    border: 1px solid #ccc !important;
+  }
+}

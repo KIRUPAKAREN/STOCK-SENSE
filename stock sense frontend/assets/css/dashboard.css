@@ -1,0 +1,47 @@
+/* ==========================================================================
+   StockSense ERP - Dashboard & Analytics Styles
+   ========================================================================== */
+
+.ss-chart-box {
+  position: relative;
+  height: 280px;
+  width: 100%;
+}
+
+.ss-chart-box-sm {
+  position: relative;
+  height: 230px;
+  width: 100%;
+}
+
+.ss-alert-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.ss-alert-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ss-border);
+}
+
+.ss-alert-item:last-child {
+  border-bottom: none;
+}
+
+.ss-warehouse-section-card {
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-sm);
+  padding: 12px 14px;
+  background: var(--ss-bg-subtle);
+}
+
+.ss-progress-thin {
+  height: 7px;
+  border-radius: 4px;
+  background-color: #e2e8f0;
+}

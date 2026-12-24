@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Opening Stock – StockSense ERP</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="../assets/css/style.css" rel="stylesheet">
+  <link href="../assets/css/components.css" rel="stylesheet">
+  <link href="../assets/css/dashboard.css" rel="stylesheet">
+  <link href="../assets/css/responsive.css" rel="stylesheet">
+</head>
+<body>
+  <div id="appWrapper">
+    <div id="mainContentArea">
+      <div class="ss-page-header">
+        <div>
+          <h1 class="ss-page-title">Opening Stock Migration (~350 Materials)</h1>
+          <p class="ss-breadcrumb"><a href="dashboard.html">Home</a> / Opening Stock</p>
+        </div>
+        <div class="ss-page-actions">
+          <button class="btn btn-outline-primary btn-sm" id="loadSampleSheetBtn"><i class="bi bi-file-earmark-excel me-1"></i>Simulate 350-Material Upload</button>
+          <button class="btn btn-success btn-sm" id="approveImportBtn" disabled><i class="bi bi-check2-circle me-1"></i>Approve &amp; Import Valid Records</button>
+        </div>
+      </div>
+
+      <div class="alert alert-warning d-flex align-items-center gap-2 small mb-4">
+        <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+        <div>
+          <strong>Data Integrity Policy:</strong> The legacy opening stock dataset (~350 materials) provides material-wise quantities and warehouse locations, but does <strong>not</strong> establish batch numbers or historical receipt dates. Unverified records are explicitly flagged as <strong>"Batch Information Unavailable – Verification Required"</strong>.
+        </div>
+      </div>
+
+      <!-- Validation Summary Cards -->
+      <div class="row g-3 mb-4" id="osSummaryCards"></div>
+
+      <!-- Upload & Mapping Card -->
+      <div class="row g-3 mb-4">
+        <div class="col-lg-5">
+          <div class="ss-card h-100 mb-0">
+            <div class="ss-card-header">
+              <h5 class="ss-card-title"><i class="bi bi-cloud-upload text-primary"></i>Excel / CSV Upload Interface</h5>
+            </div>
+            <div class="ss-card-body">
+              <div class="mb-3">
+                <label class="form-label small fw-semibold">Select Opening Stock Spreadsheet (.xlsx / .csv)</label>
+                <input type="file" class="form-control form-control-sm" id="osFileInput" accept=".csv,.xlsx,.xls">
+                <div class="form-text">Actual Pandas/OpenPyXL parsing will run in Django Phase 2. Selecting any file or clicking "Simulate" loads a realistic preview.</div>
+              </div>
+              <div class="row g-2 mb-3">
+                <div class="col-sm-6">
+                  <label class="form-label small fw-semibold">Default Category Mapping</label>
+                  <select class="form-select form-select-sm" id="osDefaultCat">
+                    <option value="Auto-Detect">Auto-Detect from Code Prefix</option>
+                    <option value="Raw Materials">Raw Materials</option>
+                    <option value="Trading Goods">Trading Goods</option>
+                  </select>
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label small fw-semibold">Default Section Mapping</label>
+                  <select class="form-select form-select-sm" id="osDefaultSec">
+                    <option value="Auto-Map">Auto-Map to 4 Warehouse Sections</option>
+                    <option value="Raw Material Section">Raw Material Section</option>
+                    <option value="Trading Goods Section">Trading Goods Section</option>
+                  </select>
+                </div>
+              </div>
+              <div class="small text-muted border-top pt-2">
+                <strong>Validation Rules Checked:</strong> Mandatory item code, non-negative quantity, duplicate code detection, valid warehouse section mapping.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-7">
+          <div class="ss-card h-100 mb-0">
+            <div class="ss-card-header">
+              <h5 class="ss-card-title"><i class="bi bi-clock-history text-info"></i>Import History</h5>
+            </div>
+            <div class="table-responsive">
+              <table class="table ss-table">
+                <thead>
+                  <tr>
+                    <th>Import ID</th>
+                    <th>File Name</th>
+                    <th>Timestamp</th>
+                    <th>Total</th>
+                    <th>Valid</th>
+                    <th>Invalid / Dup</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="osHistoryBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dataset Preview Table -->
+      <div class="ss-card">
+        <div class="ss-card-header">
+          <h5 class="ss-card-title"><i class="bi bi-table"></i>Dataset Preview &amp; Validation Results</h5>
+          <span class="badge bg-light text-dark border" id="previewCountBadge">0 rows loaded</span>
+        </div>
+        <div class="table-responsive">
+          <table class="table ss-table">
+            <thead>
+              <tr>
+                <th>Row</th>
+                <th>Item Code</th>
+                <th>Material Name</th>
+                <th>Category</th>
+                <th class="text-end">Opening Qty</th>
+                <th>Warehouse Location</th>
+                <th>Batch Verification Status</th>
+                <th>Validation</th>
+              </tr>
+            </thead>
+            <tbody id="osPreviewBody">
+              <tr><td colspan="8" class="ss-empty-state"><i class="bi bi-file-earmark-arrow-up"></i>Upload a file or click "Simulate 350-Material Upload" to preview and validate records.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../assets/js/api-service.js"></script>
+  <script src="../assets/js/mock-data.js"></script>
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/navigation.js"></script>
+  <script src="../assets/js/opening-stock.js"></script>
+</body>
+</html>
