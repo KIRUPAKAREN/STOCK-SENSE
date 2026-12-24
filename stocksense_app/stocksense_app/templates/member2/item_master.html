@@ -1,0 +1,256 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title %}Item Master — StockSense{% endblock %}
+{% block page_title %}Common Item Master{% endblock %}
+{% block page_subtitle %}Unified catalog across Raw Materials, Trading Goods, Semi-Finished Goods, and Finished Goods{% endblock %}
+
+{% block extra_css %}
+<link href="{% static 'css/member2.css' %}" rel="stylesheet">
+{% endblock %}
+
+{% block topbar_actions %}
+<button class="btn btn-sm ss-btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#registerItemModal">
+  <i class="bi bi-plus-circle me-1"></i>Register New Item
+</button>
+{% endblock %}
+
+{% block content %}
+<div id="globalAlertHost"></div>
+
+<!-- Four logical category summary cards -->
+<div class="row g-3 mb-3" id="categorySummaryCards"></div>
+
+<div class="ss-card p-3 p-md-4">
+  <div class="d-flex flex-wrap gap-2 mb-3" id="categoryTabs">
+    <button class="btn btn-sm btn-outline-secondary ss-cat-tab active" data-cat="">All Categories</button>
+    <button class="btn btn-sm btn-outline-secondary ss-cat-tab" data-cat="RAW">Raw Materials</button>
+    <button class="btn btn-sm btn-outline-secondary ss-cat-tab" data-cat="TRADING">Trading Goods</button>
+    <button class="btn btn-sm btn-outline-secondary ss-cat-tab" data-cat="SEMI">Semi-Finished Goods</button>
+    <button class="btn btn-sm btn-outline-secondary ss-cat-tab" data-cat="FINISHED">Finished Goods</button>
+  </div>
+
+  <!-- Search & Filters -->
+  <div class="row g-2 mb-3">
+    <div class="col-md-4">
+      <input type="text" id="imSearch" class="form-control form-control-sm" placeholder="Search SKU, name, roller SKU, family, or bin…">
+    </div>
+    <div class="col-6 col-md-2">
+      <select id="imSubCategory" class="form-select form-select-sm"><option value="">All Sub-Categories</option></select>
+    </div>
+    <div class="col-6 col-md-2">
+      <select id="imUom" class="form-select form-select-sm"><option value="">All UOMs</option></select>
+    </div>
+    <div class="col-6 col-md-2">
+      <select id="imStage" class="form-select form-select-sm"><option value="">All SF Stages</option></select>
+    </div>
+    <div class="col-6 col-md-2">
+      <select id="imVerification" class="form-select form-select-sm">
+        <option value="">All Verification</option>
+        <option value="FLAGGED">Flagged for Review</option>
+        <option value="PENDING_VERIFICATION">Pending Verification</option>
+        <option value="VERIFIED">Verified</option>
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <select id="imSample" class="form-select form-select-sm">
+        <option value="">All Records</option>
+        <option value="false">Verified Source Only</option>
+        <option value="true">Sample Data Only</option>
+      </select>
+    </div>
+    <div class="col-12 col-md-10 d-flex align-items-center justify-content-md-end gap-2">
+      <button class="btn btn-sm btn-outline-secondary" id="imResetFilters" type="button">Reset</button>
+      <span class="small text-muted" id="imResultMeta"></span>
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table ss-table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>SKU</th>
+          <th>Material Name</th>
+          <th>Category / Sub</th>
+          <th>Stage / Size</th>
+          <th>Opening</th>
+          <th>Current</th>
+          <th>Storage Locations</th>
+          <th>Batch / Receipt</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="itemsTableBody">
+        <tr><td colspan="10" class="text-center text-muted py-4">Loading items…</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="d-flex justify-content-between align-items-center mt-3">
+    <button class="btn btn-sm btn-outline-secondary" id="imPrevPage" disabled>Previous</button>
+    <span class="small text-muted" id="imPageInfo"></span>
+    <button class="btn btn-sm btn-outline-secondary" id="imNextPage" disabled>Next</button>
+  </div>
+</div>
+
+<!-- Register New Item Modal -->
+<div class="modal fade" id="registerItemModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <form class="modal-content" id="registerItemForm">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold">Register New Item</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-light border small py-2 mb-3">
+          New items start at <strong>0 stock</strong>. Use <strong>Stock In / Out</strong> or <strong>Goods Receipt</strong> to post stock so every balance change is tracked in the Movement Ledger.
+        </div>
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">SKU *</label>
+            <input type="text" class="form-control form-control-sm" name="sku" required placeholder="e.g. FG-001">
+          </div>
+          <div class="col-md-8">
+            <label class="form-label small fw-semibold">Material Name *</label>
+            <input type="text" class="form-control form-control-sm" name="name" required>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Logical Category *</label>
+            <select class="form-select form-select-sm" name="category" id="regCategory" required>
+              <option value="RAW">Raw Materials</option>
+              <option value="TRADING">Trading Goods</option>
+              <option value="SEMI">Semi-Finished Goods</option>
+              <option value="FINISHED">Finished Goods</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Sub-Category</label>
+            <input type="text" class="form-control form-control-sm" name="sub_category" placeholder="e.g. Packaging">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">UOM *</label>
+            <select class="form-select form-select-sm" name="uom" required>
+              <option value="Nos">Nos</option>
+              <option value="m">m</option>
+              <option value="kg">kg</option>
+              <option value="Set">Set</option>
+              <option value="Roll">Roll</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Size</label>
+            <input type="text" class="form-control form-control-sm" name="size" placeholder="e.g. 6 inch">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Colour / Theme</label>
+            <input type="text" class="form-control form-control-sm" name="colour_theme">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Semi-Finished Stage</label>
+            <select class="form-select form-select-sm" name="semi_finished_stage">
+              <option value="">Not Applicable</option>
+              <option value="Wound Sleeve">Wound Sleeve</option>
+              <option value="Bearing-Fitted Sleeve">Bearing-Fitted Sleeve</option>
+              <option value="Handle Assembly">Handle Assembly</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Roller Family</label>
+            <input type="text" class="form-control form-control-sm" name="roller_family">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Roller SKU</label>
+            <input type="text" class="form-control form-control-sm" name="roller_sku">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Approx Unit Weight (kg)</label>
+            <input type="number" step="0.0001" min="0.0001" class="form-control form-control-sm" name="approx_unit_weight_kg">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Reorder Point</label>
+            <input type="number" step="0.0001" min="0" class="form-control form-control-sm" name="reorder_point" value="0">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Unit Cost</label>
+            <input type="number" step="0.01" min="0" class="form-control form-control-sm" name="unit_cost" value="0">
+          </div>
+          <div class="col-12">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="is_sample_data" id="regIsSample" checked>
+              <label class="form-check-label small" for="regIsSample">
+                Label as <strong>Sample / Demo Data</strong>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn ss-btn-primary btn-sm">Save Item</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Item Modal -->
+<div class="modal fade" id="editItemModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <form class="modal-content" id="editItemForm">
+      <input type="hidden" name="id" id="editItemId">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold">Edit Item — <span id="editItemCodeLabel" class="ss-mono"></span></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-light border small py-2 mb-3">
+          Stock balances (<span id="editItemBalanceInfo"></span>) are protected here and can only be updated via Stock-In / Stock-Out, Warehouse Transfers, Goods Receipts, or Production.
+        </div>
+        <div class="row g-3">
+          <div class="col-md-8">
+            <label class="form-label small fw-semibold">Material Name *</label>
+            <input type="text" class="form-control form-control-sm" name="name" id="editName" required>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Verification Status</label>
+            <select class="form-select form-select-sm" name="verification_status" id="editVerificationStatus">
+              <option value="PENDING_VERIFICATION">Pending Verification</option>
+              <option value="FLAGGED">Flagged for Review</option>
+              <option value="VERIFIED">Verified</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Size</label>
+            <input type="text" class="form-control form-control-sm" name="size" id="editSize">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Colour / Theme</label>
+            <input type="text" class="form-control form-control-sm" name="colour_theme" id="editColour">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Reorder Point</label>
+            <input type="number" step="0.0001" min="0" class="form-control form-control-sm" name="reorder_point" id="editReorder">
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-semibold">Storage Note</label>
+            <input type="text" class="form-control form-control-sm" name="storage_note" id="editStorageNote">
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-semibold">Verification Notes</label>
+            <textarea class="form-control form-control-sm" rows="2" name="verification_notes" id="editVerNotes"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn ss-btn-primary btn-sm">Update Item</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/api.js' %}"></script>
+<script src="{% static 'js/item_master.js' %}"></script>
+{% endblock %}

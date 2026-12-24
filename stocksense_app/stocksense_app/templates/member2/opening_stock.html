@@ -1,0 +1,165 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title %}Opening Stock Import — StockSense{% endblock %}
+{% block page_title %}Opening Stock Import &amp; Validation{% endblock %}
+{% block page_subtitle %}Upload, validate, preview, and commit opening stock once into WH-MAIN{% endblock %}
+
+{% block extra_css %}
+<link href="{% static 'css/member2.css' %}" rel="stylesheet">
+{% endblock %}
+
+{% block content %}
+<div id="globalAlertHost"></div>
+
+<div class="ss-rule-banner rounded p-3 mb-4 d-flex gap-2 align-items-start">
+  <i class="bi bi-info-circle-fill fs-5 mt-0"></i>
+  <div>
+    <strong>Import Rules:</strong> Opening stock is staged and validated <em>before</em> posting. Re-importing an already-loaded item is automatically <strong>skipped</strong> so opening stock is never counted twice. All postings go through <code>core.services.inventory.record_opening_stock()</code> respecting section and bin capacity rules. Missing batch references and receipt dates remain blank (<strong>Pending Verification</strong>).
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="ss-card p-3 p-md-4 h-100">
+      <h2 class="h6 fw-bold mb-3"><i class="bi bi-cloud-arrow-up me-2 text-secondary"></i>1. Upload File for Preview</h2>
+      <form id="previewUploadForm">
+        <div class="mb-3">
+          <label for="datasetFile" class="form-label small fw-semibold">Opening-Stock Dataset (.xlsx or .csv)</label>
+          <input class="form-control" type="file" id="datasetFile" accept=".csv,.xlsx,.xlsm" required>
+          <div class="form-text">Supports the cleaned Material Master workbook (<code>Material Master</code> sheet) or matching <code>.csv</code>.</div>
+        </div>
+        <div class="mb-3">
+          <label for="uploadedBy" class="form-label small fw-semibold">Prepared / Uploaded By</label>
+          <input type="text" class="form-control" id="uploadedBy" value="Inventory Team">
+        </div>
+        <div class="form-check mb-3">
+          <input class="form-check-input" type="checkbox" id="isSampleUpload">
+          <label class="form-check-label small" for="isSampleUpload">
+            Mark records as <strong>sample data</strong> (leave unchecked for verified company dataset)
+          </label>
+        </div>
+        <button type="submit" class="btn ss-btn-primary w-100" id="btnRunPreview">
+          <i class="bi bi-search me-1"></i>Validate &amp; Preview Import
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="ss-card p-3 p-md-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 fw-bold mb-0"><i class="bi bi-clock-history me-2 text-secondary"></i>Import Batch History</h2>
+        <button class="btn btn-sm btn-outline-secondary" id="btnRefreshBatches" type="button">
+          <i class="bi bi-arrow-clockwise"></i> Refresh
+        </button>
+      </div>
+      <div class="table-responsive">
+        <table class="table ss-table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>File</th>
+              <th>Status</th>
+              <th>Rows</th>
+              <th>Create</th>
+              <th>Skip</th>
+              <th>Errors</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="batchesTableBody">
+            <tr><td colspan="8" class="text-center text-muted py-3">Loading import history…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Preview Summary & Staged Rows -->
+<section id="previewPanel" class="mt-4 d-none">
+  <div class="ss-card p-3 p-md-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+      <div>
+        <h2 class="h5 fw-bold mb-1">2. Validation Summary — Batch #<span id="pvBatchId"></span></h2>
+        <div class="small text-muted" id="pvMeta"></div>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <button class="btn btn-outline-danger btn-sm" id="btnCancelBatch" type="button">
+          <i class="bi bi-x-circle me-1"></i>Cancel Preview
+        </button>
+        <button class="btn ss-btn-success btn-sm" id="btnCommitBatch" type="button">
+          <i class="bi bi-check2-circle me-1"></i>Commit Opening Stock
+        </button>
+      </div>
+    </div>
+
+    <div id="pvDuplicateBanner" class="alert alert-warning py-2 small d-none"></div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-6 col-md-2"><div class="border rounded p-2 bg-light"><div class="ss-stat-label">Total Rows</div><div class="ss-stat-value" id="pvTotal">0</div></div></div>
+      <div class="col-6 col-md-2"><div class="border rounded p-2 bg-light"><div class="ss-stat-label">To Create</div><div class="ss-stat-value text-success" id="pvCreate">0</div></div></div>
+      <div class="col-6 col-md-2"><div class="border rounded p-2 bg-light"><div class="ss-stat-label">Will Skip</div><div class="ss-stat-value text-secondary" id="pvSkip">0</div></div></div>
+      <div class="col-6 col-md-2"><div class="border rounded p-2 bg-light"><div class="ss-stat-label">Errors</div><div class="ss-stat-value text-danger" id="pvErrors">0</div></div></div>
+      <div class="col-6 col-md-2"><div class="border rounded p-2 bg-light"><div class="ss-stat-label">Warnings</div><div class="ss-stat-value text-warning" id="pvWarnings">0</div></div></div>
+      <div class="col-6 col-md-2"><div class="border rounded p-2 bg-light"><div class="ss-stat-label">Flagged Bins</div><div class="ss-stat-value" id="pvMultiSize">0</div></div></div>
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-md-6">
+        <div class="border rounded p-3 h-100">
+          <div class="ss-stat-label mb-2">Opening Stock Totals by UOM (Never Mixed)</div>
+          <div id="pvUomTotals" class="d-flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="border rounded p-3 h-100">
+          <div class="ss-stat-label mb-2">Logical Category Split</div>
+          <div id="pvCatTotals" class="d-flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+      <input type="text" class="form-control form-control-sm" style="max-width: 260px;" id="pvSearch" placeholder="Search SKU or name…">
+      <select class="form-select form-select-sm" style="max-width: 220px;" id="pvActionFilter">
+        <option value="">All Actions</option>
+        <option value="CREATE">Create Item</option>
+        <option value="SKIP_EXISTING">Skip (Already Loaded)</option>
+        <option value="ERROR">Validation Errors</option>
+      </select>
+      <div class="form-check ms-1">
+        <input class="form-check-input" type="checkbox" id="pvWarningsOnly">
+        <label class="form-check-label small" for="pvWarningsOnly">Warnings only</label>
+      </div>
+      <span class="ms-auto small text-muted" id="pvRowCountLabel"></span>
+    </div>
+
+    <div class="table-responsive" style="max-height: 460px;">
+      <table class="table ss-table table-hover mb-0">
+        <thead class="sticky-top">
+          <tr>
+            <th>Row</th>
+            <th>Action</th>
+            <th>SKU</th>
+            <th>Cleaned Name</th>
+            <th>Category / Sub</th>
+            <th>Opening Qty</th>
+            <th>Size</th>
+            <th>Location</th>
+            <th>Status</th>
+            <th>Errors / Warnings</th>
+          </tr>
+        </thead>
+        <tbody id="pvRowsBody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/api.js' %}"></script>
+<script src="{% static 'js/opening_stock.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,160 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title %}Stock In / Out — StockSense{% endblock %}
+{% block page_title %}Stock In / Out &amp; Movement History{% endblock %}
+{% block page_subtitle %}Validated location-based movements routed through the central inventory service{% endblock %}
+
+{% block extra_css %}
+<link href="{% static 'css/member2.css' %}" rel="stylesheet">
+{% endblock %}
+
+{% block content %}
+<div id="globalAlertHost"></div>
+
+<div class="row g-4 mb-4">
+  <!-- Stock In Form -->
+  <div class="col-lg-6">
+    <div class="ss-card p-3 p-md-4 h-100 border-top border-3" style="border-top-color: var(--ss-green) !important;">
+      <h2 class="h6 fw-bold mb-3 text-success"><i class="bi bi-box-arrow-in-down me-2"></i>Stock In (Receipt / Addition)</h2>
+      <form id="stockInForm">
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Select Item *</label>
+          <select class="form-select form-select-sm" id="inItemSelect" required></select>
+          <div class="form-text" id="inAvailableHint"></div>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Destination Storage Location *</label>
+          <select class="form-select form-select-sm" id="inLocationSelect" required></select>
+          <div class="form-text">Only locations matching the item's logical section are shown. Capacity is enforced.</div>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Quantity *</label>
+            <input type="number" step="0.0001" min="0.0001" class="form-control form-control-sm" id="inQty" required>
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Reference No.</label>
+            <input type="text" class="form-control form-control-sm" id="inRef" placeholder="e.g. IN-2026-001">
+          </div>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Batch Ref (optional)</label>
+            <input type="text" class="form-control form-control-sm" id="inBatch" placeholder="Leave blank if unavailable">
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Receipt Date (optional)</label>
+            <input type="date" class="form-control form-control-sm" id="inReceiptDate">
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Notes</label>
+          <input type="text" class="form-control form-control-sm" id="inNotes" placeholder="Reason or verification note">
+        </div>
+        <button type="submit" class="btn ss-btn-success btn-sm w-100">
+          <i class="bi bi-plus-lg me-1"></i>Record Stock In
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Stock Out Form -->
+  <div class="col-lg-6">
+    <div class="ss-card p-3 p-md-4 h-100 border-top border-3 border-danger">
+      <h2 class="h6 fw-bold mb-3 text-danger"><i class="bi bi-box-arrow-up me-2"></i>Stock Out (Issue / Dispatch)</h2>
+      <form id="stockOutForm">
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Select Item *</label>
+          <select class="form-select form-select-sm" id="outItemSelect" required></select>
+          <div class="form-text fw-semibold" id="outAvailableHint"></div>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Source Storage Location *</label>
+          <select class="form-select form-select-sm" id="outLocationSelect" required></select>
+          <div class="form-text" id="outLocationHint">Shows bins holding positive stock for the selected item.</div>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Quantity *</label>
+            <input type="number" step="0.0001" min="0.0001" class="form-control form-control-sm" id="outQty" required>
+            <div class="invalid-feedback">Quantity cannot exceed available stock at the selected location.</div>
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Reference No.</label>
+            <input type="text" class="form-control form-control-sm" id="outRef" placeholder="e.g. OUT-2026-001">
+          </div>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Batch Ref (optional)</label>
+          <input type="text" class="form-control form-control-sm" id="outBatch" placeholder="Leave blank if unverified">
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Notes</label>
+          <input type="text" class="form-control form-control-sm" id="outNotes" placeholder="Issue purpose or department">
+        </div>
+        <button type="submit" class="btn btn-danger btn-sm w-100">
+          <i class="bi bi-dash-lg me-1"></i>Record Stock Out
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Movement History -->
+<div class="ss-card p-3 p-md-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h2 class="h6 fw-bold mb-0"><i class="bi bi-journal-text me-2 text-secondary"></i>Stock Movement History</h2>
+    <div class="d-flex flex-wrap gap-2">
+      <input type="text" class="form-control form-control-sm" style="max-width: 220px;" id="txSearch" placeholder="Search SKU, name, ref, bin…">
+      <select class="form-select form-select-sm" style="max-width: 190px;" id="txTypeFilter">
+        <option value="">All Types</option>
+        <option value="OPENING_STOCK">Opening Stock</option>
+        <option value="STOCK_IN">Stock In</option>
+        <option value="STOCK_OUT">Stock Out</option>
+        <option value="GOODS_RECEIPT">Goods Receipt</option>
+        <option value="TRANSFER">Stock Transfer</option>
+        <option value="PROD_CONSUME">Production Consumption</option>
+        <option value="PROD_OUTPUT_STORED">Stored Production Output</option>
+        <option value="STAGE_HANDOFF">Direct Stage Handoff</option>
+      </select>
+      <select class="form-select form-select-sm" style="max-width: 180px;" id="txCatFilter">
+        <option value="">All Categories</option>
+        <option value="RAW">Raw Materials</option>
+        <option value="TRADING">Trading Goods</option>
+        <option value="SEMI">Semi-Finished Goods</option>
+        <option value="FINISHED">Finished Goods</option>
+      </select>
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="table ss-table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Date / Time</th>
+          <th>Code / Type</th>
+          <th>Item</th>
+          <th>Qty</th>
+          <th>Location(s)</th>
+          <th>Reference</th>
+          <th>Batch / Receipt</th>
+          <th>Notes</th>
+        </tr>
+      </thead>
+      <tbody id="txTableBody">
+        <tr><td colspan="8" class="text-center text-muted py-3">Loading movements…</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="d-flex justify-content-between align-items-center mt-3">
+    <button class="btn btn-sm btn-outline-secondary" id="txPrevPage" disabled>Previous</button>
+    <span class="small text-muted" id="txPageInfo"></span>
+    <button class="btn btn-sm btn-outline-secondary" id="txNextPage" disabled>Next</button>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/api.js' %}"></script>
+<script src="{% static 'js/stock_transactions.js' %}"></script>
+{% endblock %}

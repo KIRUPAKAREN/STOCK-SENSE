@@ -1,0 +1,114 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title %}Verification Queue — StockSense{% endblock %}
+{% block page_title %}Verification Queue &amp; SKU Matrix{% endblock %}
+{% block page_subtitle %}Flagged/pending records and the 60-SKU Semi-Finished reference cross-walk{% endblock %}
+
+{% block extra_css %}
+<link href="{% static 'css/member2.css' %}" rel="stylesheet">
+{% endblock %}
+
+{% block content %}
+<div id="globalAlertHost"></div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="ss-card p-3">
+      <div class="ss-stat-label">Flagged for Review</div>
+      <div class="ss-stat-value text-danger" id="vqFlaggedCount">—</div>
+      <div class="small text-muted">Multi-size shared bins or data conflicts</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="ss-card p-3">
+      <div class="ss-stat-label">Pending Verification</div>
+      <div class="ss-stat-value text-warning" id="vqPendingCount">—</div>
+      <div class="small text-muted">Missing batch/receipt date, weight estimate, or Packaging mapping</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="ss-card p-3">
+      <div class="ss-stat-label">Verified</div>
+      <div class="ss-stat-value text-success" id="vqVerifiedCount">—</div>
+      <div class="small text-muted">Signed off by inventory lead</div>
+    </div>
+  </div>
+</div>
+
+<ul class="nav nav-tabs mb-3" role="tablist">
+  <li class="nav-item">
+    <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabQueue" type="button">
+      <i class="bi bi-exclamation-triangle me-1"></i>Verification Queue
+    </button>
+  </li>
+  <li class="nav-item">
+    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabMatrix" type="button">
+      <i class="bi bi-table me-1"></i>Semi-Finished SKU Matrix (60 SKUs)
+    </button>
+  </li>
+</ul>
+
+<div class="tab-content">
+  <div class="tab-pane fade show active" id="tabQueue">
+    <div class="ss-card p-3 p-md-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div class="d-flex gap-2">
+          <button class="btn btn-sm btn-outline-secondary active vq-filter" data-status="">All Requiring Review</button>
+          <button class="btn btn-sm btn-outline-danger vq-filter" data-status="FLAGGED">Flagged Only</button>
+          <button class="btn btn-sm btn-outline-warning vq-filter" data-status="PENDING_VERIFICATION">Pending Only</button>
+        </div>
+        <span class="small text-muted" id="vqTotalLabel"></span>
+      </div>
+      <div class="table-responsive" style="max-height: 520px;">
+        <table class="table ss-table table-hover mb-0">
+          <thead class="sticky-top">
+            <tr>
+              <th>SKU</th>
+              <th>Name (Cleaned)</th>
+              <th>Status</th>
+              <th>Storage Location(s)</th>
+              <th>Batch / Receipt</th>
+              <th>Verification Notes</th>
+            </tr>
+          </thead>
+          <tbody id="vqTableBody">
+            <tr><td colspan="6" class="text-center text-muted py-3">Loading verification queue…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-pane fade" id="tabMatrix">
+    <div class="ss-card p-3 p-md-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <p class="small text-muted mb-0">Reference cross-walk (<code>Semi-Finished SKU Matrix</code>): 60 roller SKUs × 3 tracked production stages.</p>
+        <input type="text" class="form-control form-control-sm" style="max-width: 240px;" id="matrixSearch" placeholder="Filter family or SKU…">
+      </div>
+      <div class="table-responsive" style="max-height: 520px;">
+        <table class="table ss-table table-hover mb-0">
+          <thead class="sticky-top">
+            <tr>
+              <th>Roller Family</th>
+              <th>Roller SKU</th>
+              <th>Size</th>
+              <th>Stage 1: Wound Sleeve</th>
+              <th>Stage 2: Bearing-Fitted Sleeve</th>
+              <th>Stage 3: Handle Assembly</th>
+            </tr>
+          </thead>
+          <tbody id="matrixTableBody">
+            <tr><td colspan="6" class="text-center text-muted py-3">Loading SKU matrix…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/api.js' %}"></script>
+<script src="{% static 'js/verification_queue.js' %}"></script>
+{% endblock %}

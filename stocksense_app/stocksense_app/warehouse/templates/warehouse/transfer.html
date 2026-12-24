@@ -1,0 +1,133 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title %}Stock Transfer{% endblock %}
+{% block page_title %}Stock Transfer{% endblock %}
+{% block page_subtitle %}Move real inventory between storage locations in the same section with strict validation{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'warehouse/css/warehouse.css' %}" />
+{% endblock %}
+
+{% block topbar_actions %}
+<a href="/warehouse/" class="btn btn-sm btn-outline-secondary">
+  <i class="bi bi-building me-1"></i> View Warehouse Bins
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white py-3">
+        <h2 class="h6 fw-bold mb-0">Create Stock Transfer</h2>
+        <div class="small text-muted">Validates source stock, matching logical section, and destination capacity under DB row locking.</div>
+      </div>
+      <div class="card-body">
+        <div class="alert alert-danger d-none small py-2" id="trfErr"></div>
+        <form id="transferForm" class="row g-3">
+          <div class="col-12">
+            <label class="form-label small fw-semibold">Item (SKU) *</label>
+            <select class="form-select" id="trfItem" required>
+              <option value="">Loading items with stock…</option>
+            </select>
+            <div class="form-text">Only items with available stock are selectable as transfer sources. Semi-finished goods stored in <code>SEC-SF</code> are real inventory.</div>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Source Location *</label>
+            <select class="form-select" id="trfSrc" required>
+              <option value="">Select an item first…</option>
+            </select>
+            <div class="form-text" id="trfSrcHint"></div>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Destination Location (Same Section) *</label>
+            <select class="form-select" id="trfDst" required>
+              <option value="">Select an item first…</option>
+            </select>
+            <div class="form-text" id="trfDstHint"></div>
+          </div>
+
+          <div class="col-md-5">
+            <label class="form-label small fw-semibold">Transfer Quantity *</label>
+            <input type="number" step="0.0001" min="0.0001" class="form-control" id="trfQty" placeholder="Enter qty…" required />
+            <button type="button" class="btn btn-link btn-sm p-0 mt-1 d-none" id="trfUseMax">Use max available</button>
+          </div>
+
+          <div class="col-md-7">
+            <label class="form-label small fw-semibold">Notes / Reference</label>
+            <input type="text" class="form-control" id="trfNotes" placeholder="e.g. Bin consolidation / staging move" />
+          </div>
+
+          <div class="col-12 d-flex justify-content-between pt-2">
+            <button type="button" class="btn btn-outline-secondary" id="trfClear">Clear</button>
+            <button type="submit" class="btn btn-primary" id="trfSubmit">
+              <i class="bi bi-arrow-left-right me-1"></i> Execute Stock Transfer
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5 d-flex flex-column gap-3">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white py-3">
+        <h2 class="h6 fw-bold mb-0">Live Balance Impact Preview</h2>
+      </div>
+      <div class="card-body" id="trfPreview">
+        <div class="text-center text-muted py-4 small">
+          Select an item, source bin, destination bin, and quantity to preview exact before/after balances.
+        </div>
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white py-3">
+        <h2 class="h6 fw-bold mb-0">Enforced Transfer Rules</h2>
+      </div>
+      <div class="card-body small text-muted d-flex flex-column gap-2">
+        <div><i class="bi bi-check-circle text-success me-1"></i> Source and destination must be distinct bins.</div>
+        <div><i class="bi bi-check-circle text-success me-1"></i> Items may only transfer into locations matching their category section.</div>
+        <div><i class="bi bi-check-circle text-success me-1"></i> Over-quantity transfers are blocked (stock can never go negative).</div>
+        <div><i class="bi bi-check-circle text-success me-1"></i> Transfers exceeding destination bin capacity are blocked.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Transfer History Table -->
+<div class="card border-0 shadow-sm">
+  <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+    <div>
+      <h2 class="h6 fw-bold mb-0">Stock Transfer History</h2>
+      <div class="small text-muted">Immutable <code>TRANSFER</code> entries recorded in <code>StockMovement</code></div>
+    </div>
+    <span class="badge bg-light text-dark border" id="trfHistoryCount">0</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 ss-table">
+      <thead class="table-light">
+        <tr>
+          <th>Transfer Ref</th>
+          <th>Item</th>
+          <th>From Bin</th>
+          <th>To Bin</th>
+          <th class="text-end">Qty</th>
+          <th>Notes</th>
+          <th>Timestamp</th>
+        </tr>
+      </thead>
+      <tbody id="trfHistoryBody">
+        <tr><td colspan="7" class="text-center py-4 text-muted">Loading transfer history…</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'warehouse/js/transfer.js' %}"></script>
+{% endblock %}
