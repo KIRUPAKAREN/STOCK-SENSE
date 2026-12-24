@@ -1,0 +1,13 @@
+// Member 2: procurement and warehouse
+const G2='Operations',BUY=['Purchase officer'],STORE=['Store keeper'];
+register('suppliers',G2,'Suppliers',[['name','Supplier'],['phone','Phone','tel']],BUY);
+register('requisitions',G2,'Requisitions',[['item','Item'],['qty','Quantity','number'],['due','Required by','date']],BUY);
+DB.pos=[];
+function addPO(){ask('Purchase order',[['code','Item',DB.items.filter(i=>i.sec==='RM'||i.sec==='TR').map(i=>i.code)],['qty','Quantity','number'],['due','Required by','date']],v=>{if(!(+v.qty>0))return say('Enter a quantity above 0.'),false;DB.pos.push({no:'PO-'+(DB.pos.length+1),code:v.code,qty:+v.qty,got:0,due:v.due});log('Created order for '+v.code)})}
+function receive(n){const p=DB.pos[n];ask('Goods receipt '+p.no,[['qty','Quantity received','number'],['batch','Batch number'],['date','Receipt date','date'],['loc','Storage location']],async v=>{if(+v.qty>p.qty-p.got)return say('More than pending.'),false;if(!await move(p.code,'Goods receipt',+v.qty,p.no))return false;p.got+=+v.qty;DB.batches.push({batch:v.batch,code:p.code,date:v.date,qty:+v.qty,loc:v.loc})})}
+page('po',G2,'Purchase orders',()=>btn('New order','addPO()')+'<p></p>'+grid('po',['Order','Item','Ordered','Received','Due','Goods receipt'],DB.pos.map((p,n)=>[p.no,esc(p.code),p.qty,p.got,p.due,p.got<p.qty?btn('Receive',`receive(${n})`):'Complete'])),BUY.concat(STORE));
+page('warehouse',G2,'Warehouse',()=>`<div class="cards">${Object.entries(SEC).map(([k,v])=>`<div class="card"><h2>${v}</h2>${DB.items.filter(i=>i.sec===k).map(i=>`<div>${esc(i.loc)}: ${esc(i.code)} (${bal(i)})</div>`).join('')}</div>`).join('')}</div><p>Location codes read rack, shelf, bin.</p>`,STORE);
+function transfer(){ask('Internal transfer',[['code','Item',DB.items.map(i=>i.code)],['to','New location']],async v=>{const i=find(v.code);if(!await move(i.code,'Transfer',bal(i),i.loc+' to '+v.to))return false})}
+page('batches',G2,'Batches and FIFO',()=>{const l=[...DB.batches].sort((a,b)=>a.date.localeCompare(b.date));return '<p>Oldest verified batch is listed first, so issue from the top. Opening stock has no batch details. Batch balances are not yet reduced on stock out.</p>'+grid('bat',['Batch','Item','Received','Quantity','Location'],l.map(b=>[esc(b.batch),esc(b.code),b.date,b.qty,esc(b.loc)]))},STORE);
+page('scan',G2,'Scan and transfer',()=>`<div class="bar"><input id="scan" placeholder="Scan or type item code" aria-label="Item code">${btn('Find',"lookup()")}${btn('Transfer stock','transfer()')}</div><div id="hit"></div>`,STORE);
+function lookup(){const i=find($('#scan').value.trim());$('#hit').textContent=i?`${i.name}: ${bal(i)} at ${i.loc}`:'No item with that code.'}

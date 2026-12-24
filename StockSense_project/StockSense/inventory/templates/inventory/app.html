@@ -1,0 +1,5 @@
+{% load static %}<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StockSense</title><link rel="stylesheet" href="{% static 'inventory/app.css' %}"></head><body>
+{% csrf_token %}<input type="hidden" id="user" value="{{ request.user.username }}"><input type="hidden" id="role" value="{{ role }}">
+<div id="app"><nav id="nav"></nav><main><div class="bar"><button onclick="app.classList.toggle('mini')" aria-label="Toggle menu">☰</button><h1 id="title"></h1><span>{{ request.user.username }}, {{ role }}</span><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Sign out</button></form></div><div id="view">Loading…</div></main></div>
+<dialog id="dlg"></dialog><div id="msg" role="status"></div>
+<script src="{% static 'inventory/core.js' %}"></script><script src="{% static 'inventory/fileA.js' %}"></script><script src="{% static 'inventory/fileB.js' %}"></script><script src="{% static 'inventory/fileC.js' %}"></script></body></html>
