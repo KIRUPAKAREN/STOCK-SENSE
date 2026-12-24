@@ -1,0 +1,202 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title %}Production Tracking{% endblock %}
+{% block page_title %}Production Tracking{% endblock %}
+{% block page_subtitle %}Demand-linked production orders with up to 3 configurable semi-finished stages{% endblock %}
+
+{% block topbar_actions %}
+<button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#newOrderModal">
+  <i class="bi bi-plus-lg me-1"></i> New Production Order
+</button>
+{% endblock %}
+
+{% block content %}
+<div class="alert alert-primary d-flex align-items-start gap-2 py-2 small mb-4">
+  <i class="bi bi-info-circle fs-6"></i>
+  <div>
+    <strong>Enforced Rules:</strong> Products enable <strong>1, 2, or 3</strong> stages as needed.
+    Every stage run requires <strong>material consumption</strong>, cannot exceed <strong>planned qty</strong>, cannot run on <strong>cancelled orders</strong>, and enforces section/capacity/non-negative checks.
+    Direct handoffs log <span class="badge ss-badge-handoff">Direct Stage Handoff</span> with <strong>no storage event</strong>.
+  </div>
+</div>
+
+<!-- KPI Row -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm p-3"><div class="small text-muted fw-semibold">Total Orders</div><div class="fs-3 fw-bold" id="prodKpiTotal">0</div><div class="small text-muted">Customer &amp; internal</div></div></div>
+  <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm p-3"><div class="small text-muted fw-semibold">In Progress</div><div class="fs-3 fw-bold text-primary" id="prodKpiActive">0</div><div class="small text-muted">Active runs</div></div></div>
+  <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm p-3"><div class="small text-muted fw-semibold">Completed</div><div class="fs-3 fw-bold text-success" id="prodKpiDone">0</div><div class="small text-muted">Finished goods stored</div></div></div>
+  <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm p-3"><div class="small text-muted fw-semibold">Direct WIP Pool</div><div class="fs-3 fw-bold text-indigo" id="prodKpiWip">0</div><div class="small text-muted">Passed without storage</div></div></div>
+</div>
+
+<!-- Orders Table -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div><h2 class="h6 fw-bold mb-0">Production Orders</h2><div class="small text-muted">Click a row to inspect stages, record consumption, and route output</div></div>
+    <select class="form-select form-select-sm" id="prodStatusFilter" style="width:auto;min-width:150px;">
+      <option value="ALL">All Statuses</option>
+      <option value="PLANNED">Planned</option>
+      <option value="IN_PROGRESS">In Progress</option>
+      <option value="COMPLETED">Completed</option>
+      <option value="CANCELLED">Cancelled</option>
+    </select>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 ss-table">
+      <thead class="table-light">
+        <tr>
+          <th>Order # / Due</th>
+          <th>Finished Good</th>
+          <th>Demand Link</th>
+          <th class="text-end">Completed / Planned</th>
+          <th>Priority</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="prodOrdersBody">
+        <tr><td colspan="6" class="text-center py-4 text-muted">Loading production orders…</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Selected Order Detail Panel -->
+<div id="prodOrderDetail"></div>
+
+<!-- New Production Order Modal -->
+<div class="modal fade" id="newOrderModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <form class="modal-content" id="newOrderForm">
+      <div class="modal-header">
+        <div><h5 class="modal-title fw-bold mb-0">Create Production Order</h5><div class="small text-muted">Link to demand and configure 1–3 stages</div></div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-danger d-none small py-2" id="newOrderErr"></div>
+        <div class="row g-3 mb-3">
+          <div class="col-md-7">
+            <label class="form-label small fw-semibold">Finished Good Product *</label>
+            <select class="form-select" id="noFG" required></select>
+            <div class="form-text" id="noTplNote"></div>
+          </div>
+          <div class="col-md-5">
+            <label class="form-label small fw-semibold">Planned Quantity *</label>
+            <input type="number" step="1" min="1" class="form-control" id="noQty" value="10" required />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Demand Source *</label>
+            <select class="form-select" id="noDemandType">
+              <option value="CUSTOMER">Customer Demand</option>
+              <option value="INTERNAL">Internal Requirement</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Demand Reference *</label>
+            <input class="form-control ss-mono" id="noDemandRef" value="CD-SAMPLE-2026-01" required />
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small fw-semibold">Priority</label>
+            <select class="form-select" id="noPriority"><option value="NORMAL">Normal</option><option value="HIGH">High</option><option value="LOW">Low</option></select>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small fw-semibold">Due Date</label>
+            <input type="date" class="form-control" id="noDue" />
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-semibold">Notes</label>
+            <input class="form-control" id="noNotes" placeholder="Optional order notes…" />
+          </div>
+        </div>
+        <hr />
+        <div class="fw-bold small mb-2">Configurable Semi-Finished Stages (up to 3)</div>
+        <div id="noStagesWrap" class="d-flex flex-column gap-2"></div>
+      </div>
+      <div class="modal-footer bg-light">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create Order</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Record Stage Run Modal -->
+<div class="modal fade" id="stageRunModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <form class="modal-content" id="stageRunForm">
+      <div class="modal-header">
+        <div>
+          <h5 class="modal-title fw-bold mb-0" id="srTitle">Record Stage Run</h5>
+          <div class="small text-muted" id="srSubtitle"></div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-danger d-none small py-2" id="srErr"></div>
+
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <div>
+            <strong class="small">1. Material Consumption (Required) *</strong>
+            <div class="small text-muted">Stage output cannot be recorded without consuming at least one input line.</div>
+          </div>
+          <button type="button" class="btn btn-sm btn-outline-primary" id="btnAddCons"><i class="bi bi-plus-lg"></i> Add Material</button>
+        </div>
+        <div id="srConsWrap" class="d-flex flex-column gap-2 mb-3"></div>
+
+        <hr />
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">2. Good Output Qty *</label>
+            <input type="number" step="0.01" min="0.01" class="form-control" id="srOutQty" required />
+            <div class="form-text" id="srRemainingHint"></div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Scrap / Reject Qty</label>
+            <input type="number" step="0.01" min="0" class="form-control" id="srScrapQty" value="0" />
+          </div>
+        </div>
+
+        <hr />
+        <strong class="small d-block mb-2">3. Output Disposition *</strong>
+        <div class="row g-2 mb-2">
+          <div class="col-md-6">
+            <label class="border rounded-3 p-2 d-flex gap-2 w-100" style="cursor:pointer;">
+              <input type="radio" class="form-check-input mt-1" name="srDisp" value="STORE_INVENTORY" checked />
+              <div>
+                <div class="fw-bold small">Store in Warehouse</div>
+                <div class="small text-muted">Updates real <code>StockBalance</code> (section &amp; capacity checked).</div>
+              </div>
+            </label>
+          </div>
+          <div class="col-md-6">
+            <label class="border rounded-3 p-2 d-flex gap-2 w-100" id="srDirectWrap" style="cursor:pointer;border-style:dashed !important;">
+              <input type="radio" class="form-check-input mt-1" name="srDisp" id="srDirectRadio" value="DIRECT_HANDOFF" />
+              <div>
+                <div class="fw-bold small" id="srDirectLabel">Pass Directly to Next Stage</div>
+                <div class="small text-muted" id="srDirectHelp">Logs <code>STAGE_HANDOFF</code> with <strong>no storage event</strong>.</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div id="srDestLocWrap" class="mb-3">
+          <label class="form-label small fw-semibold">Destination Storage Bin (Matching Section) *</label>
+          <select class="form-select" id="srDestLoc"></select>
+        </div>
+
+        <div>
+          <label class="form-label small fw-semibold">Run Notes</label>
+          <input class="form-control" id="srNotes" placeholder="Optional operator/batch notes…" />
+        </div>
+      </div>
+      <div class="modal-footer bg-light">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i> Record Stage Run</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'production/js/production.js' %}"></script>
+{% endblock %}
