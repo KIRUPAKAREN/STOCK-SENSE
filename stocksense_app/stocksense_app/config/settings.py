@@ -14,7 +14,10 @@ load_dotenv(BASE_DIR / '.env', override=False)
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'dev-only-insecure-change-in-env')
 DEBUG = os.environ.get('DJANGO_DEBUG', 'True').lower() in ('1', 'true', 'yes')
 ALLOWED_HOSTS = [
-    h.strip() for h in os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',') if h.strip()
+    h.strip() for h in os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1,.vercel.app').split(',') if h.strip()
+]
+CSRF_TRUSTED_ORIGINS = [
+    o.strip() for o in os.environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', 'https://*.vercel.app').split(',') if o.strip()
 ]
 
 INSTALLED_APPS = [
@@ -37,6 +40,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -68,7 +72,23 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database — PostgreSQL configured from .env
 # Optional explicit opt-in DJANGO_TEST_SQLITE=1 is provided strictly for running
 # isolated automated checks when PostgreSQL is not yet configured locally.
-if os.environ.get('DB_ENGINE', 'sqlite').lower() != 'postgresql':
+from urllib.parse import urlparse
+
+DATABASE_URL = os.environ.get('DATABASE_URL', '').strip()
+if DATABASE_URL:
+    _parsed = urlparse(DATABASE_URL)
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': (_parsed.path or '/postgres').lstrip('/'),
+            'USER': _parsed.username or 'postgres',
+            'PASSWORD': _parsed.password or '',
+            'HOST': _parsed.hostname or '127.0.0.1',
+            'PORT': str(_parsed.port or 5432),
+            'OPTIONS': {'sslmode': 'require'},
+        }
+    }
+elif os.environ.get('DB_ENGINE', 'sqlite').lower() != 'postgresql':
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
@@ -101,6 +121,8 @@ USE_TZ = True
 
 STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+WHITENOISE_USE_FINDERS = True
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 DATA_DIR = BASE_DIR / 'data'
