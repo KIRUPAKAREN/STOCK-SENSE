@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: stocksense
+    runtime: python
+    rootDir: stocksense_app/stocksense_app
+    buildCommand: "bash build.sh"
+    startCommand: "gunicorn config.wsgi:application"
+    envVars:
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: PYTHON_VERSION
+        value: "3.12.6"
